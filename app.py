@@ -2702,7 +2702,7 @@ with tab_actual:
                 "Nessun anno rilevato dal Prediction Warehouse. Seleziona manualmente la stagione."
             )
             default_years = [2026]
-        selectable_years = list(range(2026, 2019, -1))
+        selectable_years = list(range(max(pd.Timestamp.today().year, max(warehouse_years, default=2026)), 2019, -1))
         selected_years = st.multiselect(
             "Season years to load",
             selectable_years,
@@ -2751,8 +2751,25 @@ with tab_actual:
                                 }
                             )
                             continue
-                        with st.spinner(f"Loading TennisMyLife {file_name}..."):
-                            year_df = download_tml_csv_from_url(url)
+                        try:
+                            with st.spinner(f"Loading TennisMyLife {file_name}..."):
+                                year_df = download_tml_csv_from_url(url)
+                        except Exception as exc:
+                            load_report.append({
+                                "year": y,
+                                "file": file_name,
+                                "status": f"download error: {exc}",
+                                "rows": 0,
+                            })
+                            continue
+                        if year_df is None or year_df.empty:
+                            load_report.append({
+                                "year": y,
+                                "file": file_name,
+                                "status": "empty",
+                                "rows": 0,
+                            })
+                            continue
                         year_df["source_year"] = y
                         year_df["source_file"] = file_name
                         year_df["source_url"] = url
