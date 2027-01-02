@@ -3554,6 +3554,15 @@ with tab_backtest:
                 tournament_options,
                 key="bt_tournament_filter"
             )
+            available_bt_years = sorted(
+                pd.to_numeric(tournament_detail_df["year"], errors="coerce")
+                .dropna().astype(int).unique().tolist(), reverse=True
+            )
+            selected_bt_year = st.selectbox(
+                "Filter season",
+                ["All Years"] + available_bt_years,
+                key="bt_year_filter"
+            )
             strategy_options = (
                 ["All Strategies"]
                 + sorted(
@@ -3574,6 +3583,11 @@ with tab_backtest:
                 filtered_tournament_detail = filtered_tournament_detail[
                     filtered_tournament_detail["tournament"]
                     == selected_bt_tournament
+                ].copy()
+            if selected_bt_year != "All Years":
+                filtered_tournament_detail = filtered_tournament_detail[
+                    pd.to_numeric(filtered_tournament_detail["year"], errors="coerce")
+                    == selected_bt_year
                 ].copy()
             if selected_bt_strategy != "All Strategies":
                 filtered_tournament_detail = filtered_tournament_detail[
